@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FinWise — AI Financial Advisor Dashboard
 
-## Getting Started
+A personalized financial education web app powered by xAI Grok. Built with Next.js 14, Prisma, and shadcn/ui.
 
-First, run the development server:
+## Quick Start
 
 ```bash
+# 1. Copy env and fill in your keys
+cp .env.example .env
+
+# 2. Install dependencies (already done if cloning)
+npm install
+
+# 3. Apply DB migrations (SQLite, no setup needed)
+npx prisma migrate deploy
+
+# 4. Seed demo user
+npm run seed
+
+# 5. Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) and log in with:
+- **Email:** `demo@finwise.app`
+- **Password:** `password123`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | SQLite path, default `file:./dev.db` |
+| `NEXTAUTH_SECRET` | Random secret for JWT signing |
+| `GROK_API_KEY` | xAI Grok API key (from [console.x.ai](https://console.x.ai)) |
+| `FINNHUB_API_KEY` | Free market data (from [finnhub.io](https://finnhub.io)) |
+| `CRON_SECRET` | Shared secret for cron endpoint auth |
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  /login, /register     → Auth pages
+  /onboarding           → 6-step profile setup
+  /dashboard            → Main dashboard (market + AI content)
+  /dashboard/saved      → Bookmarked suggestions
+  /settings             → Edit profile
+  /api/auth             → NextAuth + registration
+  /api/onboarding       → Profile CRUD
+  /api/dashboard/*      → Snapshot, tidbit, suggestions, saved
+  /api/cron/snapshot    → Cron-triggered market data fetch
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+lib/
+  grok.ts               → xAI API wrapper with caching & retries
+  market-data.ts        → Finnhub market quotes & news
+  prompts.ts            → All AI system prompts
+  prisma.ts             → Prisma client singleton (libsql adapter)
+  auth.ts               → NextAuth config
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Key Features
 
-## Deploy on Vercel
+- **Market Snapshot** — Major index prices + AI-generated plain-English summary, updated 2× daily
+- **Simplified Headlines** — 5 financial news items rewritten for beginners
+- **Term of the Day** — Daily financial vocabulary tailored to user's knowledge level
+- **Personalized Suggestions** — 3 AI-generated action items based on user profile (ETFs/accounts/budgeting, never individual stocks)
+- **Save/Dismiss** — Bookmark suggestions for later review
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Running the Cron (Dev)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run cron
+```
+
+Triggers market snapshot generation at 8 AM and 4 PM ET on weekdays.
+
+## Deployment (Vercel)
+
+Set env vars in Vercel dashboard. The `vercel.json` configures automatic cron triggers at market open/close.
+
+> **Disclaimer:** All AI-generated content is educational only, not professional financial advice.
